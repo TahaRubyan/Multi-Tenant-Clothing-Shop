@@ -1030,8 +1030,9 @@
   grid-template-columns: 1fr 360px;
   gap: 0.85rem;
   flex: 1;
+  align-items: stretch;
   min-height: 0;    /* allows grid to shrink inside flex column */
-  overflow: visible;
+  overflow: hidden;
 }
 .cart-table-panel {
   display: flex;
@@ -1055,8 +1056,12 @@
 
 .cart-table-scroll-container {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
-  padding-right: 0.2rem;
+  overflow-x: hidden;
+  padding-right: 0.3rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-color-strong) transparent;
 }
 
 .empty-cart-display {
