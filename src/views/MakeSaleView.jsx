@@ -35,6 +35,8 @@ import {
   ArrowRight,
   Eye,
   EyeOff,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 
 export const MakeSaleView = () => {
@@ -85,6 +87,7 @@ export const MakeSaleView = () => {
   const [returnInvoiceQuery, setReturnInvoiceQuery] = useState("");
   const [showReturnItemsModal, setShowReturnItemsModal] = useState(false);
   const [selectedReturnInvoice, setSelectedReturnInvoice] = useState(null);
+  const [isDiscountBoxExpanded, setIsDiscountBoxExpanded] = useState(true);
 
   const selectedRowRef = useRef(null);
   const searchInputRef = useRef(null);
@@ -466,6 +469,13 @@ export const MakeSaleView = () => {
   const isAllReturns = cart.length > 0 && cart.every((i) => i.isReturn);
   const hasMixedCart =
     cart.some((i) => i.isReturn) && cart.some((i) => !i.isReturn);
+  const hasReturnInCart = isAllReturns || hasMixedCart;
+
+  // Auto-collapse whole-bill discount presets whenever a return item enters the cart
+  // so Return Credit, Amount Received, Change, and the Exchange/Refund button fit cleanly
+  useEffect(() => {
+    setIsDiscountBoxExpanded(!hasReturnInCart);
+  }, [hasReturnInCart]);
 
   const activeStorewidePromo = getActiveStorewideDiscount(cartSubtotal);
   const storewideDiscountAmt =
@@ -1199,163 +1209,204 @@ export const MakeSaleView = () => {
             )}
 
             {/* PRICE DISCOUNT OPTION: DUAL % AND RS. SELECTOR */}
-            <div className="whole-discount-box">
-              <div className="flex-between w-100 mb-1.5">
+            <div
+              className={`whole-discount-box ${isDiscountBoxExpanded ? "" : "is-collapsed"}`}
+            >
+              <div className="discount-box-header-row">
                 <div className="flex-align-center gap-1">
                   <Tag size={13} className="text-primary" />
                   <span className="font-weight-700 text-xs text-main">
                     Price Discount
                   </span>
+                  {!isDiscountBoxExpanded && wholeSaleDiscountAmt > 0 && (
+                    <span className="badge badge-warning text-xxs font-mono font-weight-700">
+                      -Rs. {wholeSaleDiscountAmt.toLocaleString()}
+                    </span>
+                  )}
                 </div>
-                {/* Mode Selector Toggle: % vs Rs. */}
-                <div className="discount-mode-toggle flex-align-center gap-1">
+                <div className="flex-align-center gap-1">
+                  {/* Mode Selector Toggle: % vs Rs. (shown when expanded) */}
+                  {isDiscountBoxExpanded && (
+                    <div className="discount-mode-toggle flex-align-center gap-1">
+                      <button
+                        type="button"
+                        className={`btn-mode-toggle ${wholeSaleDiscountMode === "percent" ? "active" : ""}`}
+                        onClick={() => {
+                          if (wholeSaleDiscountMode !== "percent") {
+                            setWholeSaleDiscount("percent", 0);
+                          }
+                        }}
+                        title="Discount by Percentage (%)"
+                      >
+                        % Option
+                      </button>
+                      <button
+                        type="button"
+                        className={`btn-mode-toggle ${wholeSaleDiscountMode === "rupees" ? "active" : ""}`}
+                        onClick={() => {
+                          if (wholeSaleDiscountMode !== "rupees") {
+                            setWholeSaleDiscount("rupees", 0);
+                          }
+                        }}
+                        title="Discount by Flat Rupees (Rs.)"
+                      >
+                        Rs. Option
+                      </button>
+                    </div>
+                  )}
                   <button
                     type="button"
-                    className={`btn-mode-toggle ${wholeSaleDiscountMode === "percent" ? "active" : ""}`}
-                    onClick={() => {
-                      if (wholeSaleDiscountMode !== "percent") {
-                        setWholeSaleDiscount("percent", 0);
-                      }
-                    }}
-                    title="Discount by Percentage (%)"
+                    className="btn-discount-expand-toggle"
+                    onClick={() => setIsDiscountBoxExpanded((prev) => !prev)}
+                    aria-expanded={isDiscountBoxExpanded}
+                    aria-label="Toggle Price Discount options"
+                    title={
+                      isDiscountBoxExpanded
+                        ? "Collapse discount options"
+                        : "Expand discount options"
+                    }
                   >
-                    % Option
-                  </button>
-                  <button
-                    type="button"
-                    className={`btn-mode-toggle ${wholeSaleDiscountMode === "rupees" ? "active" : ""}`}
-                    onClick={() => {
-                      if (wholeSaleDiscountMode !== "rupees") {
-                        setWholeSaleDiscount("rupees", 0);
-                      }
-                    }}
-                    title="Discount by Flat Rupees (Rs.)"
-                  >
-                    Rs. Option
+                    {isDiscountBoxExpanded ? (
+                      <>
+                        <span>Hide</span>
+                        <ChevronUp size={12} />
+                      </>
+                    ) : (
+                      <>
+                        <span>Show</span>
+                        <ChevronDown size={12} />
+                      </>
+                    )}
                   </button>
                 </div>
               </div>
 
-              {/* Active Discount Badge */}
-              {wholeSaleDiscountAmt > 0 && (
-                <div className="flex-between w-100 mb-1">
-                  <span className="text-xxs text-muted font-weight-600">
-                    Applied Discount:
-                  </span>
-                  <span className="badge badge-warning text-xxs font-mono font-weight-700">
-                    {wholeSaleDiscountMode === "rupees"
-                      ? `-Rs. ${wholeSaleDiscountAmt.toLocaleString()} (${wholeDiscPercentNum}% off)`
-                      : `-${wholeDiscPercentNum}% (-Rs. ${wholeSaleDiscountAmt.toLocaleString()})`}
-                  </span>
-                </div>
-              )}
-
-              {/* MODE 1: PERCENTAGE MODE */}
-              {wholeSaleDiscountMode === "percent" ? (
+              {isDiscountBoxExpanded && (
                 <>
-                  <div className="discount-pills-row">
-                    {[0, 5, 10, 15, 20, 25, 30, 50].map((pct) => {
-                      const isActive =
-                        pct === 0
-                          ? !wholeDiscPercentNum || wholeDiscPercentNum === 0
-                          : wholeDiscPercentNum === pct;
-                      return (
-                        <button
-                          key={pct}
-                          type="button"
-                          className={`discount-pill-btn ${isActive ? "active" : ""}`}
-                          onClick={() =>
-                            handleBillDiscountChange(pct, "percent")
-                          }
-                          title={
-                            pct === 0 ? "No discount" : `Apply ${pct}% discount`
-                          }
-                        >
-                          {pct === 0 ? "None (0%)" : `${pct}%`}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="flex-between w-100 mt-1">
-                    <span className="text-xxs text-muted font-weight-600">
-                      Custom Discount %:
-                    </span>
-                    <div className="discount-input-field">
-                      <Percent size={12} className="text-muted" />
-                      <input
-                        type="number"
-                        min="0"
-                        max="100"
-                        step="0.5"
-                        value={wholeSaleDiscountPercent || ""}
-                        onChange={(e) =>
-                          handleBillDiscountChange(e.target.value, "percent")
-                        }
-                        placeholder="0"
-                        className="font-mono font-weight-700 text-xs"
-                        aria-label="Custom Discount Percent"
-                      />
-                      <span className="font-weight-700 text-subtle text-xs">
-                        %
+                  {/* Active Discount Badge */}
+                  {wholeSaleDiscountAmt > 0 && (
+                    <div className="flex-between w-100 mb-1">
+                      <span className="text-xxs text-muted font-weight-600">
+                        Applied Discount:
+                      </span>
+                      <span className="badge badge-warning text-xxs font-mono font-weight-700">
+                        {wholeSaleDiscountMode === "rupees"
+                          ? `-Rs. ${wholeSaleDiscountAmt.toLocaleString()} (${wholeDiscPercentNum}% off)`
+                          : `-${wholeDiscPercentNum}% (-Rs. ${wholeSaleDiscountAmt.toLocaleString()})`}
                       </span>
                     </div>
-                  </div>
-                </>
-              ) : (
-                /* MODE 2: FLAT RUPEES MODE */
-                <>
-                  <div className="discount-pills-row">
-                    {[0, 50, 100, 200, 500, 1000].map((amt) => {
-                      const currentAmt =
-                        parseFloat(wholeSaleDiscountAmount) || 0;
-                      const isActive =
-                        amt === 0
-                          ? !currentAmt || currentAmt === 0
-                          : currentAmt === amt;
-                      return (
-                        <button
-                          key={amt}
-                          type="button"
-                          className={`discount-pill-btn ${isActive ? "active" : ""}`}
-                          onClick={() =>
-                            handleBillDiscountChange(amt, "rupees")
-                          }
-                          title={
+                  )}
+
+                  {/* MODE 1: PERCENTAGE MODE */}
+                  {wholeSaleDiscountMode === "percent" ? (
+                    <>
+                      <div className="discount-pills-row">
+                        {[0, 5, 10, 15, 20, 25, 30, 50].map((pct) => {
+                          const isActive =
+                            pct === 0
+                              ? !wholeDiscPercentNum || wholeDiscPercentNum === 0
+                              : wholeDiscPercentNum === pct;
+                          return (
+                            <button
+                              key={pct}
+                              type="button"
+                              className={`discount-pill-btn ${isActive ? "active" : ""}`}
+                              onClick={() =>
+                                handleBillDiscountChange(pct, "percent")
+                              }
+                              title={
+                                pct === 0
+                                  ? "No discount"
+                                  : `Apply ${pct}% discount`
+                              }
+                            >
+                              {pct === 0 ? "None (0%)" : `${pct}%`}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <div className="flex-between w-100 mt-1">
+                        <span className="text-xxs text-muted font-weight-600">
+                          Custom Discount %:
+                        </span>
+                        <div className="discount-input-field">
+                          <Percent size={12} className="text-muted" />
+                          <input
+                            type="number"
+                            min="0"
+                            max="100"
+                            step="0.5"
+                            value={wholeSaleDiscountPercent || ""}
+                            onChange={(e) =>
+                              handleBillDiscountChange(e.target.value, "percent")
+                            }
+                            placeholder="0"
+                            className="font-mono font-weight-700 text-xs"
+                            aria-label="Custom Discount Percent"
+                          />
+                          <span className="font-weight-700 text-subtle text-xs">
+                            %
+                          </span>
+                        </div>
+                      </div>
+                    </>
+                  ) : (
+                    /* MODE 2: FLAT RUPEES MODE */
+                    <>
+                      <div className="discount-pills-row">
+                        {[0, 50, 100, 200, 500, 1000].map((amt) => {
+                          const currentAmt =
+                            parseFloat(wholeSaleDiscountAmount) || 0;
+                          const isActive =
                             amt === 0
-                              ? "No discount"
-                              : `Apply Rs. ${amt} discount`
-                          }
-                        >
-                          {amt === 0 ? "None (Rs. 0)" : `Rs. ${amt}`}
-                        </button>
-                      );
-                    })}
-                  </div>
+                              ? !currentAmt || currentAmt === 0
+                              : currentAmt === amt;
+                          return (
+                            <button
+                              key={amt}
+                              type="button"
+                              className={`discount-pill-btn ${isActive ? "active" : ""}`}
+                              onClick={() =>
+                                handleBillDiscountChange(amt, "rupees")
+                              }
+                              title={
+                                amt === 0
+                                  ? "No discount"
+                                  : `Apply Rs. ${amt} discount`
+                              }
+                            >
+                              {amt === 0 ? "None (Rs. 0)" : `Rs. ${amt}`}
+                            </button>
+                          );
+                        })}
+                      </div>
 
-                  <div className="flex-between w-100 mt-1">
-                    <span className="text-xxs text-muted font-weight-600">
-                      Custom Discount Rs.:
-                    </span>
-                    <div className="discount-input-field">
-                      <span className="font-weight-700 text-subtle text-xxs">
-                        Rs.
-                      </span>
-                      <input
-                        type="number"
-                        min="0"
-                        max={cartSubtotal > 0 ? cartSubtotal : 999999}
-                        step="10"
-                        value={wholeSaleDiscountAmount || ""}
-                        onChange={(e) =>
-                          handleBillDiscountChange(e.target.value, "rupees")
-                        }
-                        placeholder="0"
-                        className="font-mono font-weight-700 text-xs"
-                        aria-label="Custom Discount Rupees"
-                      />
-                    </div>
-                  </div>
+                      <div className="flex-between w-100 mt-1">
+                        <span className="text-xxs text-muted font-weight-600">
+                          Custom Discount Rs.:
+                        </span>
+                        <div className="discount-input-field">
+                          <span className="font-weight-700 text-subtle text-xxs">
+                            Rs.
+                          </span>
+                          <input
+                            type="number"
+                            min="0"
+                            max={cartSubtotal > 0 ? cartSubtotal : 999999}
+                            step="10"
+                            value={wholeSaleDiscountAmount || ""}
+                            onChange={(e) =>
+                              handleBillDiscountChange(e.target.value, "rupees")
+                            }
+                            placeholder="0"
+                            className="font-mono font-weight-700 text-xs"
+                            aria-label="Custom Discount Rupees"
+                          />
+                        </div>
+                      </div>
+                    </>
+                  )}
                 </>
               )}
             </div>

@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect } from 'vitest';
-import { render } from '@testing-library/react';
-import { POSProvider } from '../../src/context/POSContext';
+import { render, fireEvent, screen } from '@testing-library/react';
+import { POSProvider, usePOS } from '../../src/context/POSContext';
 import { SettingsView } from '../../src/views/SettingsView';
 import { MakeSaleView } from '../../src/views/MakeSaleView';
 
@@ -47,5 +47,57 @@ describe('Visual Structure & DOM Regression Tests', () => {
 
     const paymentOptions = container.querySelectorAll('.payment-option-card');
     expect(paymentOptions.length).toBe(3);
+  });
+
+  it('MakeSaleView toggles Price Discount presets and auto-collapses when a return item is active', () => {
+    const SeedArticle = () => {
+      const { addProduct } = usePOS();
+      const seeded = React.useRef(false);
+      React.useEffect(() => {
+        if (!seeded.current) {
+          seeded.current = true;
+          addProduct({
+            barcode: 'RET-TEST-01',
+            fabricMaterial: 'Oxford Shirt',
+            retailPrice: 3200,
+            stock: 10,
+          });
+        }
+      }, []);
+      return null;
+    };
+
+    const { container } = render(
+      <POSProvider>
+        <SeedArticle />
+        <MakeSaleView />
+      </POSProvider>
+    );
+
+    // Normal cart: Price Discount starts expanded
+    expect(container.querySelector('.discount-pills-row')).not.toBeNull();
+    const toggleBtn = screen.getByRole('button', { name: /Toggle Price Discount options/i });
+    expect(toggleBtn.getAttribute('aria-expanded')).toBe('true');
+
+    // Manual collapse and re-expand
+    fireEvent.click(toggleBtn);
+    expect(container.querySelector('.discount-pills-row')).toBeNull();
+    expect(toggleBtn.getAttribute('aria-expanded')).toBe('false');
+
+    fireEvent.click(toggleBtn);
+    expect(container.querySelector('.discount-pills-row')).not.toBeNull();
+    expect(toggleBtn.getAttribute('aria-expanded')).toBe('true');
+
+    // Add item via barcode search and toggle it to RETURN -> Price Discount auto-collapses
+    const barcodeInput = screen.getByPlaceholderText(/Scan barcode gun or search/i);
+    fireEvent.change(barcodeInput, { target: { value: 'RET-TEST-01' } });
+    fireEvent.submit(barcodeInput.closest('form'));
+
+    const modeBtn = screen.getByRole('button', { name: /^SALE$/i });
+    fireEvent.click(modeBtn);
+
+    expect(container.querySelector('.whole-discount-box.is-collapsed')).not.toBeNull();
+    expect(container.querySelector('.discount-pills-row')).toBeNull();
+    expect(container.querySelector('.checkout-panel-footer .btn-checkout-primary')).not.toBeNull();
   });
 });
