@@ -815,22 +815,22 @@ export const MakeSaleView = () => {
               <table className="cart-data-table">
                 <thead>
                   <tr>
-                    <th style={{ minWidth: "180px" }}>Article Description</th>
-                    <th style={{ width: "135px" }}>Barcode / SKU</th>
-                    <th style={{ width: "95px" }}>Rate</th>
-                    <th style={{ width: "105px" }} className="text-center">
+                    <th style={{ minWidth: "150px" }}>Article Description</th>
+                    <th style={{ width: "110px" }}>Barcode / SKU</th>
+                    <th style={{ width: "80px" }}>Rate</th>
+                    <th style={{ width: "76px" }} className="text-center">
                       Qty
                     </th>
-                    <th style={{ width: "130px" }} className="text-center">
+                    <th style={{ width: "86px" }} className="text-center">
                       Discount
                     </th>
-                    <th style={{ width: "75px" }} className="text-center">
+                    <th style={{ width: "80px" }} className="text-center">
                       Mode
                     </th>
-                    <th style={{ width: "110px" }} className="text-right">
+                    <th style={{ width: "92px" }} className="text-right">
                       Line Total
                     </th>
-                    <th style={{ width: "36px" }} className="text-center"></th>
+                    <th style={{ width: "34px" }} className="text-center"></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1105,11 +1105,14 @@ export const MakeSaleView = () => {
 
         {/* RIGHT: Payment & Order Settlement Panel */}
         <div className="checkout-summary-panel glass-card">
-          <h3 className="checkout-panel-title">
-            Order Payment &amp; Settlement
-          </h3>
+          <div className="checkout-panel-header">
+            <h3 className="checkout-panel-title">
+              Order Payment &amp; Settlement
+            </h3>
+          </div>
 
-          <div className="totals-breakdown-card">
+          <div className="checkout-panel-body">
+            <div className="totals-breakdown-card">
             {/* Cart Balance Strip — shown when cart has return items */}
             {(isAllReturns || hasMixedCart) && (
               <div className="cart-balance-strip">
@@ -1508,7 +1511,10 @@ export const MakeSaleView = () => {
               </div>
             </div>
           )}
+          </div>
+          {/* end checkout-panel-body */}
 
+          <div className="checkout-panel-footer">
           {/* Inline Validation Hints */}
           {!isAllReturns &&
             !refundDueToCustomer &&
@@ -1593,6 +1599,8 @@ export const MakeSaleView = () => {
               </>
             )}
           </button>
+          </div>
+          {/* end checkout-panel-footer */}
         </div>
         {/* end checkout-summary-panel */}
       </div>

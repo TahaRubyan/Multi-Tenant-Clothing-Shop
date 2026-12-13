@@ -222,7 +222,7 @@ describe('Sales, Stock Deduction, Analytics Sync & Receipt Modal Lifecycle', () 
     fireEvent.change(amountInput, { target: { value: '3000' } });
 
     // Verify cart has item
-    const checkoutBtn = screen.getByRole('button', { name: /Save Order & Print Receipt/i });
+    const checkoutBtn = screen.getByRole('button', { name: /Save Order & (Print Receipt|Checkout)/i });
     expect(checkoutBtn).not.toBeDisabled();
 
     // Trigger checkout

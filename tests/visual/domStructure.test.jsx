@@ -39,6 +39,12 @@ describe('Visual Structure & DOM Regression Tests', () => {
     const checkoutPanel = container.querySelector('.checkout-summary-panel');
     expect(checkoutPanel).not.toBeNull();
 
+    expect(checkoutPanel.querySelector('.checkout-panel-header')).not.toBeNull();
+    expect(checkoutPanel.querySelector('.checkout-panel-body')).not.toBeNull();
+    const checkoutFooter = checkoutPanel.querySelector('.checkout-panel-footer');
+    expect(checkoutFooter).not.toBeNull();
+    expect(checkoutFooter.querySelector('.btn-checkout-primary')).not.toBeNull();
+
     const paymentOptions = container.querySelectorAll('.payment-option-card');
     expect(paymentOptions.length).toBe(3);
   });

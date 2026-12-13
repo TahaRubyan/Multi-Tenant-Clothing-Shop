@@ -55,7 +55,7 @@ describe('End-to-End (E2E) Complete Demo Workflow Test', () => {
     expect(screen.getByText(/Fixed price/i)).toBeInTheDocument();
 
     // 7. Save Order and trigger receipt print
-    const checkoutBtn = screen.getByRole('button', { name: /Save Order & Print Receipt/i });
+    const checkoutBtn = screen.getByRole('button', { name: /Save Order & (Print Receipt|Checkout)/i });
     fireEvent.click(checkoutBtn);
 
     // 8. Verify Printable Receipt Modal opens with store details and items

@@ -4,8 +4,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 64px;
-  padding: 0 1.5rem;
+  min-height: 64px;
+  height: auto;
+  flex-shrink: 0;
+  padding: 0.45rem 1.5rem;
   position: sticky;
   top: 0;
   background: var(--bg-surface);
@@ -22,6 +24,7 @@
 
 .nav-center {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -440,8 +443,9 @@
    ======================================================= */
 @media (max-width: 1200px) {
   .navbar-container {
-    padding: 0 1rem;
-    height: 60px;
+    padding: 0.4rem 1rem;
+    min-height: 60px;
+    height: auto;
   }
   .navbar-shop-title {
     font-size: 1.05rem;
@@ -464,9 +468,26 @@
     box-shadow: var(--shadow-lg);
     z-index: 1000;
   }
+  .view-container.make-sale-full-view,
+  .make-sale-full-view {
+    height: auto !important;
+    max-height: none !important;
+    overflow-y: auto !important;
+  }
   .pos-main-workspace-grid {
     grid-template-columns: 1fr;
-    overflow-y: auto;
+    overflow: visible;
+  }
+  .cart-table-panel,
+  .checkout-summary-panel {
+    height: auto;
+    overflow: visible;
+  }
+  .cart-table-scroll-container {
+    max-height: 55vh;
+  }
+  .checkout-panel-body {
+    overflow-y: visible;
   }
   .vendor-workspace-grid {
     grid-template-columns: 1fr;
@@ -507,6 +528,7 @@
 .view-transition-container {
   animation: viewFadeIn 0.22s ease-out forwards;
   height: 100%;
+  min-height: 0;
   display: flex;
   flex-direction: column;
 }

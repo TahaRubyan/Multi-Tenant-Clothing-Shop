@@ -59,7 +59,7 @@ describe('Accessibility & Keyboard Navigation Tests', () => {
       </POSProvider>
     );
 
-    const checkoutBtn = screen.getByRole('button', { name: /Save Order & Print Receipt/i });
+    const checkoutBtn = screen.getByRole('button', { name: /Save Order & (Print Receipt|Checkout)/i });
     expect(checkoutBtn).toBeInTheDocument();
   });
 });

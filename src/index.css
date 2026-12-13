@@ -42,6 +42,7 @@
   --status-archived-border: #cbd5e1;
 
   /* Aliases for System-wide Compatibility */
+  --primary-color: var(--brand-primary);
   --color-primary: var(--brand-primary);
   --color-primary-hover: var(--brand-primary-hover);
   --color-primary-light: var(--brand-surface);
@@ -206,21 +207,19 @@ h3, h4, h5, h6 {
 
 .content-body {
   flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 64px);
-  min-height: calc(100vh - 64px);
-  max-height: calc(100vh - 64px);
   overflow: hidden;
   background-color: var(--bg-app);
 }
 
 .view-transition-container {
   flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   height: 100%;
-  min-height: 100%;
   overflow: hidden;
   background-color: var(--bg-app);
 }
