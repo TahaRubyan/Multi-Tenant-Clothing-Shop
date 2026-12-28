@@ -21,8 +21,7 @@ export const Sidebar = () => {
     activeTab,
     setActiveTab,
     currentUser,
-    hasPermission,
-    hasModule,
+    canAccessTab,
     currentTenant,
     isSidebarCollapsed,
     toggleSidebar,
@@ -75,15 +74,7 @@ export const Sidebar = () => {
         </div>
 
         {navItems.map((item) => {
-          if (item.superAdminOnly && !currentUser?.isSuperAdmin && currentUser?.role !== 'Super Admin') {
-            return null;
-          }
-
-          if (item.perm && !hasPermission(item.perm)) {
-            return null;
-          }
-
-          if (item.module && !hasModule(item.module) && !currentUser?.isSuperAdmin) {
+          if (!canAccessTab(item.id)) {
             return null;
           }
 

@@ -42,6 +42,7 @@ export const ProductSetupView = () => {
     vendors,
     productTemplates = [],
     setActiveTab,
+    canAccessTab,
     updateShopSettings,
   } = usePOS();
 
@@ -494,20 +495,24 @@ export const ProductSetupView = () => {
                 </button>
 
                 <div className="flex-align-center gap-2">
-                  <button
-                    type="button"
-                    className="btn btn-secondary flex-align-center gap-1.5"
-                    onClick={() => setActiveTab('check-stock')}
-                  >
-                    <Boxes size={15} /> View in Inventory
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-primary flex-align-center gap-1.5"
-                    onClick={() => setActiveTab('make-sale')}
-                  >
-                    <Tag size={15} /> Open in POS Counter <ArrowRight size={15} />
-                  </button>
+                  {canAccessTab('check-stock') && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary flex-align-center gap-1.5"
+                      onClick={() => setActiveTab('check-stock')}
+                    >
+                      <Boxes size={15} /> View in Inventory
+                    </button>
+                  )}
+                  {canAccessTab('make-sale') && (
+                    <button
+                      type="button"
+                      className="btn btn-primary flex-align-center gap-1.5"
+                      onClick={() => setActiveTab('make-sale')}
+                    >
+                      <Tag size={15} /> Open in POS Counter <ArrowRight size={15} />
+                    </button>
+                  )}
                 </div>
               </div>
             </div>

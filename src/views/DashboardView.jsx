@@ -53,10 +53,16 @@ export const DashboardView = () => {
     salesLogs,
     shopSettings,
     setActiveTab,
+    canAccessTab,
     setShowDaySettlementModal,
     setShowShopSwitcher,
     currentTenant,
   } = usePOS();
+
+  const canViewAnalytics = canAccessTab("analytics");
+  const canMakeSale = canAccessTab("make-sale");
+  const canSetupProduct = canAccessTab("product-setup");
+  const canCheckStock = canAccessTab("check-stock");
 
   const [activeQuote, setActiveQuote] = useState(RETAIL_QUOTES[0]);
 
@@ -267,13 +273,15 @@ export const DashboardView = () => {
         </div>
 
         <div className="banner-actions flex-align-center gap-2">
-          <button
-            type="button"
-            className="btn btn-primary btn-sm btn-action-pulse flex-align-center gap-1"
-            onClick={() => setActiveTab("make-sale")}
-          >
-            <ShoppingBag size={15} /> Make a Sale
-          </button>
+          {canMakeSale && (
+            <button
+              type="button"
+              className="btn btn-primary btn-sm btn-action-pulse flex-align-center gap-1"
+              onClick={() => setActiveTab("make-sale")}
+            >
+              <ShoppingBag size={15} /> Make a Sale
+            </button>
+          )}
           <button
             type="button"
             className="btn btn-settle-prominent btn-sm flex-align-center gap-1"
@@ -282,13 +290,15 @@ export const DashboardView = () => {
           >
             <Banknote size={15} /> Close / Settle Cash
           </button>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm flex-align-center gap-1"
-            onClick={() => setActiveTab("product-setup")}
-          >
-            <PlusCircle size={15} /> Add Product
-          </button>
+          {canSetupProduct && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm flex-align-center gap-1"
+              onClick={() => setActiveTab("product-setup")}
+            >
+              <PlusCircle size={15} /> Add Product
+            </button>
+          )}
         </div>
       </div>
 
@@ -296,9 +306,15 @@ export const DashboardView = () => {
       <div className="dashboard-kpi-grid mb-3">
         {/* 1. Today's Total Revenue */}
         <div
-          className="dashboard-kpi-card glass-card kpi-interactive-card"
+          className={`dashboard-kpi-card glass-card ${
+            canViewAnalytics ? "kpi-interactive-card" : "kpi-restricted-card"
+          }`}
           onClick={() => setActiveTab("analytics")}
-          title="Click to view full Revenue Analytics"
+          title={
+            canViewAnalytics
+              ? "Click to view full Revenue Analytics"
+              : "Access Restricted — Revenue & Analytics requires permission"
+          }
         >
           <div className="kpi-icon icon-emerald">
             <DollarSign size={19} />
@@ -316,9 +332,15 @@ export const DashboardView = () => {
 
         {/* 2. Today's Cash In Hand */}
         <div
-          className="dashboard-kpi-card glass-card kpi-interactive-card"
+          className={`dashboard-kpi-card glass-card ${
+            canViewAnalytics ? "kpi-interactive-card" : "kpi-restricted-card"
+          }`}
           onClick={() => setActiveTab("analytics")}
-          title="Click to view Cash Register Analytics"
+          title={
+            canViewAnalytics
+              ? "Click to view Cash Register Analytics"
+              : "Access Restricted — Revenue & Analytics requires permission"
+          }
         >
           <div className="kpi-icon icon-blue">
             <Banknote size={19} />
@@ -336,9 +358,15 @@ export const DashboardView = () => {
 
         {/* 3. Card & Digital Credit */}
         <div
-          className="dashboard-kpi-card glass-card kpi-interactive-card"
+          className={`dashboard-kpi-card glass-card ${
+            canViewAnalytics ? "kpi-interactive-card" : "kpi-restricted-card"
+          }`}
           onClick={() => setActiveTab("analytics")}
-          title="Click to view Digital & Credit Settlements"
+          title={
+            canViewAnalytics
+              ? "Click to view Digital & Credit Settlements"
+              : "Access Restricted — Revenue & Analytics requires permission"
+          }
         >
           <div className="kpi-icon icon-cyan">
             <CreditCard size={19} />
@@ -357,9 +385,15 @@ export const DashboardView = () => {
 
         {/* 4. Total Invoices Processed */}
         <div
-          className="dashboard-kpi-card glass-card kpi-interactive-card"
+          className={`dashboard-kpi-card glass-card ${
+            canViewAnalytics ? "kpi-interactive-card" : "kpi-restricted-card"
+          }`}
           onClick={() => setActiveTab("analytics")}
-          title="Click to view Sales Invoices Log"
+          title={
+            canViewAnalytics
+              ? "Click to view Sales Invoices Log"
+              : "Access Restricted — Revenue & Analytics requires permission"
+          }
         >
           <div className="kpi-icon icon-purple">
             <ShoppingBag size={19} />
@@ -375,11 +409,15 @@ export const DashboardView = () => {
 
         {/* 5. Low Stock Items */}
         <div
-          className={`dashboard-kpi-card glass-card kpi-interactive-card ${
-            lowStockProducts.length > 0 ? "warning-kpi-card" : ""
-          }`}
+          className={`dashboard-kpi-card glass-card ${
+            canCheckStock ? "kpi-interactive-card" : "kpi-restricted-card"
+          } ${lowStockProducts.length > 0 ? "warning-kpi-card" : ""}`}
           onClick={() => setActiveTab("check-stock")}
-          title="Click to view Low Stock Inventory"
+          title={
+            canCheckStock
+              ? "Click to view Low Stock Inventory"
+              : "Access Restricted — Check Stock requires permission"
+          }
         >
           <div className="kpi-icon icon-red">
             <AlertTriangle size={19} />

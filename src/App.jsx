@@ -22,15 +22,17 @@ import './index.css';
 import './layout.css';
 import './views.css';
 
-const POSAppContent = () => {
-  const { currentUser, activeTab, toast } = usePOS();
+export const POSAppContent = () => {
+  const { currentUser, activeTab, canAccessTab, toast } = usePOS();
 
   if (!currentUser) {
     return <LoginView />;
   }
 
+  const effectiveTab = canAccessTab(activeTab) ? activeTab : 'dashboard';
+
   const renderActiveView = () => {
-    switch (activeTab) {
+    switch (effectiveTab) {
       case 'super-admin-portal':
         return <SuperAdminPortalView />;
       case 'dashboard':
@@ -62,8 +64,8 @@ const POSAppContent = () => {
       <div className="main-content-wrapper">
         <Navbar />
         <main className="content-body">
-          <div key={activeTab} className="view-transition-container">
-            <ErrorBoundary key={activeTab}>
+          <div key={effectiveTab} className="view-transition-container">
+            <ErrorBoundary key={effectiveTab}>
               {renderActiveView()}
             </ErrorBoundary>
           </div>

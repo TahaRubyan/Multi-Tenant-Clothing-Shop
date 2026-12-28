@@ -43,6 +43,31 @@ import {
 
 const POSContext = createContext();
 
+export const TAB_ACCESS_RULES = {
+  "super-admin-portal": { superAdminOnly: true, label: "Platform Portal" },
+  dashboard: { perm: null, module: null, label: "Dashboard" },
+  "make-sale": { perm: "make_sale", module: null, label: "Make a Sale" },
+  "product-setup": { perm: "product_setup", module: null, label: "Product Setup" },
+  "check-stock": { perm: "check_stock", module: null, label: "Check Stock" },
+  "stock-updation": { perm: "stock_updation", module: null, label: "Stock Updation" },
+  "vendor-ledger": {
+    perm: "vendor_ledger",
+    module: "vendor_ledger",
+    label: "Vendor Ledger",
+  },
+  discounts: {
+    perm: "discounts",
+    module: "promotional_engine",
+    label: "Discounts & Offers",
+  },
+  analytics: {
+    perm: "analytics",
+    module: "analytics",
+    label: "Revenue & Analytics",
+  },
+  settings: { perm: "settings", module: null, label: "Settings" },
+};
+
 const POS_DATA_VERSION = "v13.0_supabase_clean_slate";
 
 // Clean one-time migration for legacy localStorage cache. Bumping
@@ -215,11 +240,11 @@ export const POSProvider = ({ children }) => {
 
         setCurrentUser(profile);
         if (profile.isSuperAdmin || profile.role === "Super Admin") {
-          setActiveTab("super-admin-portal");
+          setActiveTabState("super-admin-portal");
           return;
         }
 
-        setActiveTab("dashboard");
+        setActiveTabState("dashboard");
 
         // Unlike login(), this restore path can't trust whatever tenant
         // happened to be cached locally - re-derive it from the restored
@@ -582,7 +607,7 @@ export const POSProvider = ({ children }) => {
   );
 
   // Navigation state
-  const [activeTab, setActiveTab] = useState("dashboard");
+  const [activeTab, setActiveTabState] = useState("dashboard");
 
   // Sync to localStorage
   useEffect(() => {
@@ -1015,6 +1040,49 @@ export const POSProvider = ({ children }) => {
     return currentTenant.modules[moduleKey] !== false;
   };
 
+  // Single source of truth for route/tab access across Sidebar, Dashboard, App, and views
+  const canAccessTab = (tabId) => {
+    const rule = TAB_ACCESS_RULES[tabId];
+    if (!rule || !currentUser) return false;
+
+    if (currentUser.isSuperAdmin || currentUser.role === "Super Admin") {
+      return true;
+    }
+
+    if (rule.superAdminOnly) return false;
+    if (rule.perm && !hasPermission(rule.perm)) return false;
+    if (rule.module && !hasModule(rule.module)) return false;
+
+    return true;
+  };
+
+  // Guarded tab navigation — blocks unauthorized tabs and notifies the user
+  const setActiveTab = (nextTab) => {
+    if (!canAccessTab(nextTab)) {
+      const rule = TAB_ACCESS_RULES[nextTab];
+      const targetLabel = rule?.label || nextTab;
+      showToast(
+        `Access Restricted: You do not have permission to view ${targetLabel}.`,
+        "warning",
+      );
+      return false;
+    }
+    setActiveTabState(nextTab);
+    return true;
+  };
+
+  // Safety net: if role, permissions, or tenant modules change while on a restricted tab,
+  // redirect cleanly back to the user's landing tab.
+  useEffect(() => {
+    if (currentUser && !canAccessTab(activeTab)) {
+      const fallbackTab =
+        currentUser.isSuperAdmin || currentUser.role === "Super Admin"
+          ? "super-admin-portal"
+          : "dashboard";
+      setActiveTabState(fallbackTab);
+    }
+  }, [currentUser, currentTenant, roles, activeTab]);
+
   // Authenticates against real Supabase Auth (the username is mapped to a
   // synthetic email via toAuthEmail - see src/utils/authClient.js), then
   // loads this app's role/tenant data for that account from `profiles`.
@@ -1061,7 +1129,7 @@ export const POSProvider = ({ children }) => {
     setCurrentUser(user);
 
     if (user.isSuperAdmin || user.role === "Super Admin") {
-      setActiveTab("super-admin-portal");
+      setActiveTabState("super-admin-portal");
       return { success: true, user, isSuperAdmin: true };
     }
 
@@ -1088,7 +1156,7 @@ export const POSProvider = ({ children }) => {
       syncTenantCatalog(assignedTenant.id);
     }
 
-    setActiveTab("dashboard");
+    setActiveTabState("dashboard");
     return { success: true, user };
   };
 
@@ -2529,6 +2597,7 @@ export const POSProvider = ({ children }) => {
         setCurrentUser,
         hasPermission,
         hasModule,
+        canAccessTab,
         login,
         logout,
         exitApplication,

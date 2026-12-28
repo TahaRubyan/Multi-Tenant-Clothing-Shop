@@ -1,7 +1,10 @@
 import React from 'react';
 import { describe, it, expect, beforeEach } from 'vitest';
-import { renderHook, act } from '@testing-library/react';
+import { renderHook, act, render, screen, fireEvent } from '@testing-library/react';
 import { POSProvider, usePOS } from '../../src/context/POSContext';
+import { POSAppContent } from '../../src/App';
+import { DashboardView } from '../../src/views/DashboardView';
+import { AnalyticsView } from '../../src/views/AnalyticsView';
 import { INITIAL_USERS, INITIAL_ROLES } from '../../src/mockData';
 
 describe('Security, Authorization & Multi-Tenant Isolation Tests', () => {
@@ -124,5 +127,282 @@ describe('Security, Authorization & Multi-Tenant Isolation Tests', () => {
 
     expect(saleResult).toBeNull();
     expect(result.current.salesLogs.length).toBe(0); // Cart is empty, no sales created
+  });
+
+  it('enforces canAccessTab and blocks unauthorized setActiveTab navigation with Access Restricted toast', () => {
+    const { result } = renderHook(() => usePOS(), { wrapper });
+
+    // 1. Salesman (built-in cashier role: only make_sale and check_stock)
+    act(() => {
+      result.current.setCurrentUser({
+        id: 'u-cashier-1',
+        username: 'cashier1',
+        fullName: 'Ali Cashier',
+        role: 'Salesman',
+        tenantIds: ['tenant-1'],
+        isSuperAdmin: false,
+      });
+    });
+
+    expect(result.current.canAccessTab('dashboard')).toBe(true);
+    expect(result.current.canAccessTab('make-sale')).toBe(true);
+    expect(result.current.canAccessTab('check-stock')).toBe(true);
+    expect(result.current.canAccessTab('analytics')).toBe(false);
+    expect(result.current.canAccessTab('product-setup')).toBe(false);
+    expect(result.current.canAccessTab('settings')).toBe(false);
+    expect(result.current.canAccessTab('vendor-ledger')).toBe(false);
+    expect(result.current.canAccessTab('discounts')).toBe(false);
+    expect(result.current.canAccessTab('stock-updation')).toBe(false);
+    expect(result.current.canAccessTab('super-admin-portal')).toBe(false);
+
+    let navAllowed;
+    act(() => {
+      navAllowed = result.current.setActiveTab('analytics');
+    });
+    expect(navAllowed).toBe(false);
+    expect(result.current.activeTab).toBe('dashboard');
+    expect(result.current.toast?.message).toMatch(/Access Restricted/i);
+
+    // 2. Custom "Cashier" role without analytics permission
+    act(() => {
+      result.current.addRole({
+        roleName: 'Cashier',
+        description: 'Counter cashier role',
+        permissions: ['make_sale', 'check_stock'],
+      });
+      result.current.setCurrentUser({
+        id: 'u-cashier-2',
+        username: 'cashier2',
+        fullName: 'Sara Cashier',
+        role: 'Cashier',
+        tenantIds: ['tenant-1'],
+        isSuperAdmin: false,
+      });
+    });
+
+    expect(result.current.canAccessTab('analytics')).toBe(false);
+    act(() => {
+      navAllowed = result.current.setActiveTab('analytics');
+    });
+    expect(navAllowed).toBe(false);
+    expect(result.current.activeTab).toBe('dashboard');
+
+    // 3. Store Admin can access analytics when enabled, but NOT super-admin-portal
+    act(() => {
+      result.current.setCurrentUser({
+        id: 'u-admin-1',
+        username: 'shopadmin',
+        fullName: 'Shop Owner',
+        role: 'Admin',
+        tenantIds: ['tenant-1'],
+        isSuperAdmin: false,
+      });
+    });
+
+    expect(result.current.canAccessTab('analytics')).toBe(true);
+    expect(result.current.canAccessTab('super-admin-portal')).toBe(false);
+    act(() => {
+      navAllowed = result.current.setActiveTab('analytics');
+    });
+    expect(navAllowed).toBe(true);
+    expect(result.current.activeTab).toBe('analytics');
+
+    // 4. Tenant module disabled for analytics blocks even Store Admin and redirects back to dashboard
+    act(() => {
+      result.current.setCurrentTenant({
+        id: 'tenant-no-analytics',
+        name: 'No Analytics Shop',
+        modules: { analytics: false },
+      });
+    });
+    expect(result.current.canAccessTab('analytics')).toBe(false);
+    expect(result.current.activeTab).toBe('dashboard');
+
+    // 5. Super Admin has universal access including super-admin-portal and analytics
+    act(() => {
+      result.current.setCurrentUser({
+        id: 'u-master-admin',
+        username: 'Masteradmin',
+        fullName: 'Master Admin',
+        role: 'Super Admin',
+        tenantIds: [],
+        isSuperAdmin: true,
+      });
+    });
+    expect(result.current.canAccessTab('super-admin-portal')).toBe(true);
+    expect(result.current.canAccessTab('analytics')).toBe(true);
+  });
+
+  it('prevents Cashier from opening Analytics when clicking Dashboard revenue/cash KPI cards while keeping KPIs visible', () => {
+    let contextRef;
+    const TestHarness = () => {
+      const ctx = usePOS();
+      contextRef = ctx;
+      React.useEffect(() => {
+        ctx.setCurrentUser({
+          id: 'u-cashier-dash',
+          username: 'cashier.dash',
+          fullName: 'Counter Cashier',
+          role: 'Salesman',
+          tenantIds: ['tenant-1'],
+          isSuperAdmin: false,
+        });
+      }, []);
+
+      return (
+        <>
+          <DashboardView />
+          {ctx.toast && <div role="alert">{ctx.toast.message}</div>}
+        </>
+      );
+    };
+
+    render(
+      <POSProvider>
+        <TestHarness />
+      </POSProvider>
+    );
+
+    // Dashboard KPI cards & 7-day chart remain visible for cashiers
+    const revenueCard = screen.getByText(/Today's Revenue/i).closest('.dashboard-kpi-card');
+    const cashCard = screen.getByText(/Cash In Hand/i).closest('.dashboard-kpi-card');
+    const digitalCard = screen.getByText(/Digital \/ Card Credit/i).closest('.dashboard-kpi-card');
+    const invoicesCard = screen.getByText(/Total Invoices/i).closest('.dashboard-kpi-card');
+    const lowStockCard = screen.getByText(/Low Stock Alerts/i).closest('.dashboard-kpi-card');
+
+    expect(revenueCard).toBeInTheDocument();
+    expect(cashCard).toBeInTheDocument();
+    expect(digitalCard).toBeInTheDocument();
+    expect(invoicesCard).toBeInTheDocument();
+    expect(screen.getByText(/7-Day Sales & Turnover Trajectory/i)).toBeInTheDocument();
+
+    // Restricted analytics cards must not carry interactive class
+    expect(revenueCard).not.toHaveClass('kpi-interactive-card');
+    expect(cashCard).not.toHaveClass('kpi-interactive-card');
+    expect(digitalCard).not.toHaveClass('kpi-interactive-card');
+    expect(invoicesCard).not.toHaveClass('kpi-interactive-card');
+
+    // Add Product shortcut should be hidden for Salesman without product_setup permission
+    expect(screen.queryByRole('button', { name: /Add Product/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Make a Sale/i })).toBeInTheDocument();
+
+    // Clicking each revenue/cash/digital/invoice card keeps activeTab on dashboard and shows Access Restricted toast
+    for (const card of [revenueCard, cashCard, digitalCard, invoicesCard]) {
+      fireEvent.click(card);
+      expect(contextRef.activeTab).toBe('dashboard');
+      expect(screen.getByRole('alert')).toHaveTextContent(/Access Restricted/i);
+    }
+
+    // Low Stock Alerts card still works because Salesman has check_stock permission
+    expect(lowStockCard).toHaveClass('kpi-interactive-card');
+    fireEvent.click(lowStockCard);
+    expect(contextRef.activeTab).toBe('check-stock');
+  });
+
+  it('allows Admin to click Dashboard revenue and cash KPI cards to navigate to Analytics', () => {
+    let contextRef;
+    const AdminHarness = () => {
+      const ctx = usePOS();
+      contextRef = ctx;
+      React.useEffect(() => {
+        ctx.setCurrentUser({
+          id: 'u-admin-dash',
+          username: 'admin.dash',
+          fullName: 'Store Admin',
+          role: 'Admin',
+          tenantIds: ['tenant-1'],
+          isSuperAdmin: false,
+        });
+      }, []);
+      return <DashboardView />;
+    };
+
+    render(
+      <POSProvider>
+        <AdminHarness />
+      </POSProvider>
+    );
+
+    const revenueCard = screen.getByText(/Today's Revenue/i).closest('.dashboard-kpi-card');
+    const cashCard = screen.getByText(/Cash In Hand/i).closest('.dashboard-kpi-card');
+    expect(revenueCard).toHaveClass('kpi-interactive-card');
+    expect(cashCard).toHaveClass('kpi-interactive-card');
+    expect(screen.getByRole('button', { name: /Add Product/i })).toBeInTheDocument();
+
+    fireEvent.click(revenueCard);
+    expect(contextRef.activeTab).toBe('analytics');
+
+    act(() => {
+      contextRef.setActiveTab('dashboard');
+    });
+    expect(contextRef.activeTab).toBe('dashboard');
+
+    fireEvent.click(cashCard);
+    expect(contextRef.activeTab).toBe('analytics');
+  });
+
+  it('blocks direct rendering of AnalyticsView for a Cashier / Salesman without analytics permission', () => {
+    const DirectAnalyticsHarness = () => {
+      const ctx = usePOS();
+      React.useEffect(() => {
+        ctx.setCurrentUser({
+          id: 'u-cashier-direct',
+          username: 'cashier.direct',
+          fullName: 'Counter Cashier',
+          role: 'Salesman',
+          tenantIds: ['tenant-1'],
+          isSuperAdmin: false,
+        });
+      }, []);
+      return <AnalyticsView />;
+    };
+
+    render(
+      <POSProvider>
+        <DirectAnalyticsHarness />
+      </POSProvider>
+    );
+
+    expect(screen.getByText(/Access Restricted/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Analytics & Financial Reports/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Gross Profit Margin/i)).not.toBeInTheDocument();
+  });
+
+  it('enforces full App shell route guard and toast notification when Cashier clicks revenue KPI cards', () => {
+    const CashierAppHarness = () => {
+      const { setCurrentUser } = usePOS();
+      React.useEffect(() => {
+        setCurrentUser({
+          id: 'u-cashier-app',
+          username: 'cashier.app',
+          fullName: 'Front Cashier',
+          role: 'Salesman',
+          tenantIds: ['tenant-1'],
+          isSuperAdmin: false,
+        });
+      }, []);
+      return <POSAppContent />;
+    };
+
+    render(
+      <POSProvider>
+        <CashierAppHarness />
+      </POSProvider>
+    );
+
+    // Sidebar hides Analytics link for Salesman
+    expect(screen.queryByRole('button', { name: /^Analytics$/i })).not.toBeInTheDocument();
+
+    // Click Today's Revenue and Cash In Hand cards inside the full App shell
+    const revenueCard = screen.getByText(/Today's Revenue/i).closest('.dashboard-kpi-card');
+    const cashCard = screen.getByText(/Cash In Hand/i).closest('.dashboard-kpi-card');
+
+    fireEvent.click(revenueCard);
+    expect(screen.queryByText(/Analytics & Financial Reports/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/Access Restricted: You do not have permission to view Revenue & Analytics\./i)).toBeInTheDocument();
+
+    fireEvent.click(cashCard);
+    expect(screen.queryByText(/Analytics & Financial Reports/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/7-Day Sales & Turnover Trajectory/i)).toBeInTheDocument();
   });
 });

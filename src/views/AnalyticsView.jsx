@@ -15,6 +15,7 @@ import {
   Banknote,
   Search,
   Trash2,
+  Lock,
 } from "lucide-react";
 
 // Helper: Parse DD-MM-YYYY HH:mm and YYYY-MM-DD dateTime strings safely
@@ -41,7 +42,14 @@ export function parseSaleDate(dateTimeStr) {
 }
 
 export const AnalyticsView = () => {
-  const { salesLogs, shopSettings, currentUser, deleteSaleInvoice } = usePOS();
+  const {
+    salesLogs,
+    shopSettings,
+    currentUser,
+    deleteSaleInvoice,
+    canAccessTab,
+    setActiveTab,
+  } = usePOS();
 
   const [activeAnalyticsSection, setActiveAnalyticsSection] =
     useState("articles"); // 'articles' | 'daily' | 'invoices'
@@ -56,6 +64,36 @@ export const AnalyticsView = () => {
 
   // Confirm-before-delete state: { type: 'invoice'|'day', id, label }
   const [deleteConfirm, setDeleteConfirm] = useState(null);
+
+  // Defense-in-depth component guard: never expose financial analytics to unauthorized roles
+  if (!canAccessTab("analytics")) {
+    return (
+      <div className="view-container analytics-view">
+        <div
+          className="glass-card p-6 text-center"
+          style={{ maxWidth: "480px", margin: "3rem auto" }}
+        >
+          <div
+            className="brand-icon-badge mx-auto mb-3"
+            style={{ width: "48px", height: "48px" }}
+          >
+            <Lock size={22} className="text-danger" />
+          </div>
+          <h3 className="mb-2">Access Restricted</h3>
+          <p className="text-muted text-sm mb-4">
+            You do not have permission to view Revenue &amp; Financial Analytics.
+          </p>
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            onClick={() => setActiveTab("dashboard")}
+          >
+            Return to Dashboard
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   // True when the current user is an Admin or Super Admin
   const isAdmin =
