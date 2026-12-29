@@ -211,4 +211,50 @@ describe('Regression & System-Wide 4-Item Catalog Sync Tests', () => {
     fireEvent.click(hideBtn);
     expect(pinInput).toHaveAttribute('type', 'password');
   });
+
+  it('displays the updated receiptFooterNote from Settings inside MakeSaleView receipt preview modal', () => {
+    const SeedAndUpdateNote = () => {
+      const { addProduct, updateShopSettings } = usePOS();
+      const ran = React.useRef(false);
+      React.useEffect(() => {
+        if (!ran.current) {
+          ran.current = true;
+          updateShopSettings({
+            receiptFooterNote: 'Special Thanks! Keep this slip for 7-day size exchange.',
+          });
+          addProduct({
+            barcode: 'NOTE-99',
+            fabricMaterial: 'Classic Linen Shirt',
+            retailPrice: 2500,
+            stock: 10,
+          });
+        }
+      }, []);
+      return null;
+    };
+
+    render(
+      <POSProvider>
+        <SeedAndUpdateNote />
+        <MakeSaleView />
+      </POSProvider>
+    );
+
+    const barcodeInput = screen.getByPlaceholderText(/Scan barcode gun or search/i);
+    fireEvent.change(barcodeInput, { target: { value: 'NOTE-99' } });
+    fireEvent.submit(barcodeInput.closest('form'));
+
+    const amountInput = screen.getByLabelText(/Amount Received/i);
+    fireEvent.change(amountInput, { target: { value: '2500' } });
+
+    const checkoutBtn = screen.getByRole('button', { name: /Save Order & (Print Receipt|Checkout)/i });
+    fireEvent.click(checkoutBtn);
+
+    expect(
+      screen.getByText(/Special Thanks! Keep this slip for 7-day size exchange\./i)
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Exchanges accepted within 14 days with original receipt\./i)
+    ).not.toBeInTheDocument();
+  });
 });

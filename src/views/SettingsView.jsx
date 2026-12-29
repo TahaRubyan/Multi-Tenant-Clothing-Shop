@@ -159,6 +159,26 @@ export const SettingsView = () => {
   const [discountPin, setDiscountPin] = useState(shopSettings.discountPin || '1234');
   const [receiptFooterNote, setReceiptFooterNote] = useState(shopSettings.receiptFooterNote || '');
 
+  // Keep form fields synchronized whenever shopSettings updates externally (e.g. tenant switch)
+  useEffect(() => {
+    setShopName(shopSettings.shopName || '');
+  }, [shopSettings.shopName]);
+  useEffect(() => {
+    setShopPhone(shopSettings.shopPhone || '');
+  }, [shopSettings.shopPhone]);
+  useEffect(() => {
+    setShopLocation(shopSettings.shopLocation || '');
+  }, [shopSettings.shopLocation]);
+  useEffect(() => {
+    setTaxNumber(shopSettings.taxNumber || 'NTN-8492048-2');
+  }, [shopSettings.taxNumber]);
+  useEffect(() => {
+    setDiscountPin(shopSettings.discountPin || '1234');
+  }, [shopSettings.discountPin]);
+  useEffect(() => {
+    setReceiptFooterNote(shopSettings.receiptFooterNote || '');
+  }, [shopSettings.receiptFooterNote]);
+
   // Staff Account Form State
   const [newUsername, setNewUsername] = useState('');
   const [newFullName, setNewFullName] = useState('');
@@ -455,7 +475,7 @@ export const SettingsView = () => {
                       onChange={(e) => {
                         const val = e.target.value;
                         setShopName(val);
-                        updateShopSettings({ shopName: val });
+                        updateShopSettings({ shopName: val }, { silent: true });
                       }}
                       placeholder="e.g. NOVA MEN & WOMEN FASHION"
                       required
@@ -577,7 +597,11 @@ export const SettingsView = () => {
                       className="form-input text-xs settings-textarea"
                       rows="4"
                       value={receiptFooterNote}
-                      onChange={(e) => setReceiptFooterNote(e.target.value)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setReceiptFooterNote(val);
+                        updateShopSettings({ receiptFooterNote: val }, { silent: true });
+                      }}
                       placeholder="e.g. Thank you for shopping at NOVA MEN & WOMEN FASHION. Exchanges accepted within 14 days with original receipt."
                     ></textarea>
                   </div>

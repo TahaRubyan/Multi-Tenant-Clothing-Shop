@@ -291,21 +291,40 @@ function fallbackIframePrint(htmlContent, shouldTriggerPrint = true) {
 
 function wrapReceiptText(text, maxLen = 44) {
   if (!text) return [];
-  const words = String(text).trim().split(/\s+/);
+  const paragraphs = String(text).split(/\r?\n/);
   const result = [];
-  let cur = '';
-  for (const w of words) {
-    if (!cur) {
-      cur = w;
-    } else if ((cur + ' ' + w).length <= maxLen) {
-      cur += ' ' + w;
-    } else {
-      result.push(cur);
-      cur = w;
+  for (const paragraph of paragraphs) {
+    const trimmed = paragraph.trim();
+    if (!trimmed) continue;
+    const words = trimmed.split(/\s+/);
+    let cur = '';
+    for (const w of words) {
+      if (!cur) {
+        cur = w;
+      } else if ((cur + ' ' + w).length <= maxLen) {
+        cur += ' ' + w;
+      } else {
+        result.push(cur);
+        cur = w;
+      }
     }
+    if (cur) result.push(cur);
   }
-  if (cur) result.push(cur);
   return result;
+}
+
+/**
+ * Resolves the receipt footer / thank-you note from Settings, falling back to
+ * a clean default using the active shop name only when the setting is blank.
+ */
+export function resolveReceiptFooterNote(shopSettings = {}) {
+  const customNote =
+    typeof shopSettings?.receiptFooterNote === 'string'
+      ? shopSettings.receiptFooterNote.trim()
+      : '';
+  if (customNote) return customNote;
+  const shopName = (shopSettings?.shopName || 'NOVA MEN AND WOMEN').trim();
+  return `Thank you for shopping at ${shopName}. Exchanges accepted within 14 days with original receipt.`;
 }
 
 /**
@@ -316,7 +335,7 @@ export function generateEscPosReceipt(saleData, shopSettings = {}) {
   const shopName = (shopSettings?.shopName || 'NOVA MEN AND WOMEN').trim();
   const shopLocation = (shopSettings?.shopLocation || 'Main Bazar, Jalal Pur Jattan, Gujrat, Pakistan').trim();
   const shopPhone = (shopSettings?.shopPhone || '+92 300 1234567').trim();
-  const footerNote = (shopSettings?.receiptFooterNote || 'Thank you for shopping at NOVA MEN AND WOMEN. Exchanges accepted within 14 days with original receipt.').trim();
+  const footerNote = resolveReceiptFooterNote(shopSettings);
 
   const items = saleData.items || [];
   const subtotal = (saleData.subtotal || 0).toLocaleString();
@@ -544,7 +563,7 @@ export function generateThermalReceiptHtml(saleData, shopSettings = {}) {
   const shopName = shopSettings?.shopName || 'NOVA MEN AND WOMEN';
   const shopLocation = shopSettings?.shopLocation || 'Main Bazar, Jalal Pur Jattan, Gujrat, Pakistan';
   const shopPhone = shopSettings?.shopPhone || '+92 300 1234567';
-  const footerNote = shopSettings?.receiptFooterNote || 'Thank you for shopping at NOVA MEN AND WOMEN. Exchanges accepted within 14 days with original receipt.';
+  const footerNote = resolveReceiptFooterNote(shopSettings);
 
   const items = saleData.items || [];
   const itemsRows = items.map((it) => {
@@ -727,6 +746,8 @@ export function generateThermalReceiptHtml(saleData, shopSettings = {}) {
       color: #111111 !important;
       line-height: 1.45;
       margin-top: 3px;
+      white-space: pre-line;
+      word-break: break-word;
     }
     .barcode-code {
       font-family: 'Courier New', Courier, monospace;
@@ -820,10 +841,9 @@ export function generateThermalReceiptHtml(saleData, shopSettings = {}) {
 
   <div class="divider"></div>
 
-  <!-- FOOTER: Thank you note, Exchange Policy, Invoice # -->
+  <!-- FOOTER: Custom Thank-You Note / Policy & Invoice # -->
   <div class="footer-section">
-    <div>Thank you for shopping at ${escapeHtml(shopName)}.</div>
-    <div class="footer-policy">${escapeHtml(footerNote.includes('Exchanges') ? footerNote : 'Exchanges accepted within 14 days with original receipt.')}</div>
+    <div class="footer-policy">${escapeHtml(footerNote)}</div>
     <div class="barcode-code">* ${escapeHtml(receiptNumber)} *</div>
   </div>
 </body>

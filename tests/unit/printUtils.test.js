@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { generateBarcodeSvg, printThermalReceipt, printBarcodeLabels, generateEplLabel, generateZplLabel, triggerCashDrawerKick } from '../../src/utils/printUtils';
+import { generateBarcodeSvg, generateThermalReceiptHtml, generateEscPosReceipt, printThermalReceipt, printBarcodeLabels, generateEplLabel, generateZplLabel, triggerCashDrawerKick } from '../../src/utils/printUtils';
 
 describe('Print Utilities Unit Tests', () => {
   beforeEach(() => {
@@ -107,6 +107,58 @@ describe('Print Utilities Unit Tests', () => {
       const frame = document.getElementById('pos-clean-print-frame');
       const doc = frame.contentWindow.document;
       expect(doc.body.innerHTML).toContain('(RETURN)');
+    });
+
+    it('renders the exact custom receiptFooterNote from Settings even without the word Exchanges', () => {
+      const mockSaleData = {
+        receiptNumber: 'INV-2026-NOTE01',
+        dateTime: '29-12-2026 14:00',
+        salesman: 'Cashier',
+        paymentMethod: 'Cash',
+        subtotal: 3000,
+        netTotal: 3000,
+        amountReceived: 3000,
+        changeReturned: 0,
+        items: [
+          {
+            fabric: 'Cotton Kurta',
+            unitType: 'Piece',
+            qty: 1,
+            unitPrice: 3000,
+            total: 3000,
+          },
+        ],
+      };
+
+      const customNote = 'JazakAllah for shopping with us!\nNo cash refunds. Visit again soon.';
+      const html = generateThermalReceiptHtml(mockSaleData, {
+        shopName: 'TESSLO BOUTIQUE',
+        receiptFooterNote: customNote,
+      });
+
+      expect(html).toContain('JazakAllah for shopping with us!\nNo cash refunds. Visit again soon.');
+      expect(html).not.toContain('Thank you for shopping at TESSLO BOUTIQUE.');
+      expect(html).not.toContain('Exchanges accepted within 14 days with original receipt.');
+
+      const esc = generateEscPosReceipt(mockSaleData, {
+        shopName: 'TESSLO BOUTIQUE',
+        receiptFooterNote: customNote,
+      });
+      expect(esc).toContain('JazakAllah for shopping with us!\nNo cash refunds. Visit again soon.\n');
+    });
+
+    it('falls back to dynamic shopName footer note when receiptFooterNote is blank', () => {
+      const mockSaleData = {
+        receiptNumber: 'INV-2026-NOTE02',
+        netTotal: 1500,
+        items: [{ fabric: 'Lawn Dupatta', qty: 1, unitPrice: 1500, total: 1500 }],
+      };
+
+      const html = generateThermalReceiptHtml(mockSaleData, {
+        shopName: 'ROYAL FABRICS',
+        receiptFooterNote: '   ',
+      });
+      expect(html).toContain('Thank you for shopping at ROYAL FABRICS. Exchanges accepted within 14 days with original receipt.');
     });
   });
 

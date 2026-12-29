@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { usePOS } from "../context/POSContext";
-import { printThermalReceipt } from "../utils/printUtils";
+import { printThermalReceipt, resolveReceiptFooterNote } from "../utils/printUtils";
 import {
   TrendingUp,
   DollarSign,
@@ -1557,8 +1557,7 @@ export const AnalyticsView = () => {
                   color: "var(--text-muted, #94a3b8)",
                 }}
               >
-                {shopSettings?.receiptFooterNote ||
-                  "Thank you for shopping at NOVA MEN & WOMEN FASHION!"}
+                {resolveReceiptFooterNote(shopSettings)}
               </span>
               <div className="flex-align-center gap-2">
                 <button

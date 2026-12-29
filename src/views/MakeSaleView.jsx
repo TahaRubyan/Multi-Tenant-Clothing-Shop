@@ -5,6 +5,7 @@ import {
   printThermalReceipt,
   formatConciseArticle,
   triggerCashDrawerKick,
+  resolveReceiptFooterNote,
 } from "../utils/printUtils";
 import { ModalPortal } from "../components/ModalPortal";
 import {
@@ -1958,12 +1959,8 @@ export const MakeSaleView = () => {
 
                     {/* FOOTER */}
                     <div className="receipt-footer-center">
-                      <p>
-                        Thank you for shopping at{" "}
-                        {shopSettings.shopName || "NOVA MEN AND WOMEN"}.
-                      </p>
                       <p className="receipt-footer-policy">
-                        Exchanges accepted within 14 days with original receipt.
+                        {resolveReceiptFooterNote(shopSettings)}
                       </p>
                       <p className="barcode-font">
                         * {completedSaleData.receiptNumber} *

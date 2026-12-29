@@ -1423,7 +1423,7 @@ export const POSProvider = ({ children }) => {
   };
 
   // Synchronized Shop Settings Update (Atomically updates shopSettings, currentTenant, and tenants array)
-  const updateShopSettings = (newSettings) => {
+  const updateShopSettings = (newSettings, options = {}) => {
     const updatedSettings = {
       ...shopSettings,
       ...newSettings,
@@ -1444,7 +1444,9 @@ export const POSProvider = ({ children }) => {
       );
     }
 
-    showToast("Shop profile updated & header title synchronized!", "success");
+    if (!options?.silent) {
+      showToast("Shop profile updated & header title synchronized!", "success");
+    }
   };
 
   // Validate Supervisor / Manager Discount Authorization PIN
